@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>PokeAPI – pokedexILLO</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    
+    * { pointer-events: auto !important; }
+    html, body { margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; padding: 16px; background:#fafafa; }
+    h1 { font-size: 18px; margin: 0 0 12px; }
+    .fila { display: flex; gap: 8px; align-items: center; }
+   
+    #q {
+      padding: 10px; font-size: 16px; width: 320px;
+      position: relative; z-index: 999999; background: #fff;
+      border: 1px solid #aaa; border-radius: 6px;
+    }
+    button { padding: 10px 14px; font-size: 14px; }
+    #estado { margin-top: 10px; color: #444; }
+    #salida { margin-top: 12px; background:#fff; border:1px solid #ddd; border-radius:8px; padding:10px }
+    img { width: 64px; height: 64px; vertical-align: middle }
+    .name { font-weight: bold; text-transform: capitalize; margin-left: 6px }
+  </style>
+</head>
+<body>
+  <h1>API pública – PokeAPI (pokedexILLO)</h1>
+
+  <div class="fila">
+    <input id="q" placeholder="Nombre o ID (ej. pikachu o 25)" autocomplete="off" />
+    <button id="buscar">Buscar</button>
+  </div>
+
+  <div id="estado"></div>
+  <div id="salida"></div>
+
+  <script>
+    // Enfoca el input al cargar
+    const q = document.getElementById('q');
+    const btn = document.getElementById('buscar');
+    const estado = document.getElementById('estado');
+    const salida = document.getElementById('salida');
+    q.focus();
+
+    async function buscar() {
+      const term = q.value.trim().toLowerCase();
+      if (!term) { estado.textContent = 'Escribe un nombre o ID.'; salida.innerHTML=''; return; }
+      try {
+        estado.textContent = 'Buscando…';
+        salida.innerHTML = '';
+        const r = await fetch(`https://pokeapi.co/api/v2/pokemon/${encodeURIComponent(term)}`);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const p = await r.json();
+        const img = (p.sprites?.other?.['official-artwork']?.front_default) || p.sprites?.front_default || '';
+        const tipos = (p.types || []).map(t => t.type.name).join(', ');
+        salida.innerHTML = `
+          ${img ? `<img src="${img}" alt="${p.name}">` : ``}
+          <span class="name">${p.name}</span><br>
+          tipos: ${tipos}
+        `;
+        estado.textContent = 'OK';
+      } catch (e) {
+        salida.innerHTML = '';
+        estado.textContent = 'No se encontró: ' + term + ' (' + e.message + ')';
+      }
+    }
+
+    btn.addEventListener('click', buscar);
+    q.addEventListener('keydown', e => { if (e.key === 'Enter') buscar(); });
+  </script>
+</body>
+</html>
